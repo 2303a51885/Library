@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management - Creational Patterns</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f4f9;
+      color: #333;
+    }
+    header {
+      background: #3e64ff;
+      color: #fff;
+      text-align: center;
+      padding: 1rem;
+    }
+    main {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .controls button {
+      display: block;
+      margin: 10px 0;
+      padding: 10px;
+      width: 100%;
+      background: #3e64ff;
+      border: none;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .controls button:hover {
+      background: #2a47b5;
+    }
+    .output {
+      background: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    #logs p {
+      margin: 5px 0;
+      padding: 5px;
+      background: #eef;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Library Management System</h1>
+    <p>Demonstrating 5 Creational Design Patterns</p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <button onclick="createUser('Student')">➕ Add Student</button>
+      <button onclick="createUser('Librarian')">➕ Add Librarian</button>
+      <button onclick="addBook('EBook')">📖 Add EBook</button>
+      <button onclick="addBook('PrintedBook')">📕 Add Printed Book</button>
+      <button onclick="borrowBook()">📑 Borrow Book (Builder)</button>
+      <button onclick="cloneBook()">📚 Clone Book (Prototype)</button>
+    </section>
+
+    <section class="output">
+      <h2>System Logs</h2>
+      <div id="logs"></div>
+    </section>
+  </main>
+
+  <script>
+    // Utility function to log messages
+    function log(msg) {
+      const logs = document.getElementById('logs');
+      const p = document.createElement('p');
+      p.textContent = msg;
+      logs.appendChild(p);
+      logs.scrollTop = logs.scrollHeight;
+    }
+
+    // Singleton: LibraryDatabase
+    class LibraryDatabase {
+      constructor() {
+        if (LibraryDatabase.instance) return LibraryDatabase.instance;
+        this.books = [];
+        this.users = [];
+        LibraryDatabase.instance = this;
+      }
+      addBook(book) { this.books.push(book); }
+      addUser(user) { this.users.push(user); }
+      getBooks() { return this.books; }
+      getUsers() { return this.users; }
+    }
+
+    const db = new LibraryDatabase();
+
+    // Factory: UserFactory
+    class User {
+      constructor(name, role) { this.name = name; this.role = role; }
+    }
+
+    class UserFactory {
+      static createUser(type) {
+        if (type === 'Student') return new User('Student_' + Date.now(), 'Student');
+        if (type === 'Librarian') return new User('Librarian_' + Date.now(), 'Librarian');
+        throw new Error('Unknown user type');
+      }
+    }
+
+    // Abstract Factory: BookFactory
+    class Book {
+      constructor(title, format) { this.title = title; this.format = format; }
+      clone() { return new Book(this.title + ' (Copy)', this.format); }
+    }
+
+    class EBook extends Book { constructor(title) { super(title, 'EBook'); } }
+    class PrintedBook extends Book { constructor(title) { super(title, 'Printed'); } }
+
+    class BookFactory {
+      static createBook(type, title) {
+        if (type === 'EBook') return new EBook(title);
+        if (type === 'PrintedBook') return new PrintedBook(title);
+        throw new Error('Unknown book type');
+      }
+    }
+
+    // Builder: BookRequestBuilder
+    class BookRequest {
+      constructor(user, book, date) { this.user = user; this.book = book; this.date = date; }
+    }
+
+    class BookRequestBuilder {
+      setUser(user) { this.user = user; return this; }
+      setBook(book) { this.book = book; return this; }
+      setDate(date) { this.date = date; return this; }
+      build() { return new BookRequest(this.user, this.book, this.date); }
+    }
+
+    // Actions
+    function createUser(type) {
+      const user = UserFactory.createUser(type);
+      db.addUser(user);
+      log(`👤 Created ${user.role}: ${user.name}`);
+    }
+
+    function addBook(type) {
+      const book = BookFactory.createBook(type, `${type}_${Date.now()}`);
+      db.addBook(book);
+      log(`📚 Added ${book.format}: ${book.title}`);
+    }
+
+    function borrowBook() {
+      if (db.users.length === 0 || db.books.length === 0) {
+        log('⚠️ Need at least 1 user and 1 book to borrow.');
+        return;
+      }
+      const user = db.users[0];
+      const book = db.books[0];
+      const request = new BookRequestBuilder().setUser(user).setBook(book).setDate(new Date()).build();
+      // Simulated backend call
+      setTimeout(() => log(`✅ ${request.user.name} borrowed ${request.book.title} on ${request.date}`), 1000);
+    }
+
+    function cloneBook() {
+      if (db.books.length === 0) {
+        log('⚠️ No books available to clone.');
+        return;
+      }
+      const original = db.books[0];
+      const copy = original.clone();
+      db.addBook(copy);
+      log(`🔄 Cloned book: ${original.title} → ${copy.title}`);
+    }
+  </script>
+</body>
+</html>
